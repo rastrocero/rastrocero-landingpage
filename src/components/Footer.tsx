@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { ArrowUpRight, Mail } from 'lucide-react'
 import { useLanguage } from '../i18n/LanguageContext'
 import { CONTACT_EMAIL } from '../i18n/translations'
@@ -13,7 +13,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:grid-cols-12 lg:px-8 lg:py-16">
         <div className="md:col-span-5">
           <Link to="/" aria-label="RastroCero" className="inline-block">
-            <Logo className="h-[17px]" />
+            <Logo className="h-[17px]" loading="lazy" />
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-r0-text-secondary">{f.tagline}</p>
         </div>

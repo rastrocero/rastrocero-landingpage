@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import {
   Archive,
   ArrowRight,
@@ -63,8 +63,30 @@ const SECTORS = [7845.2, 4310.6, 2905.3, 1842.9, 1118.5, 620.2]
 const SERIES = [17_420.3, 17_895.1, 18_310.6, OFFICIAL]
 const OPERATIONS = { official: 389, total: 467 }
 
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function useMediaQuery(query: string) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    [query],
+  )
+  const getSnapshot = useCallback(() => window.matchMedia(query).matches, [query])
+  return useSyncExternalStore(subscribe, getSnapshot, () => true)
+}
+
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange)
+  return () => document.removeEventListener('visibilitychange', onChange)
+}
+
+function getVisibilitySnapshot() {
+  return !document.hidden
+}
+
+function useDocumentVisible() {
+  return useSyncExternalStore(subscribeVisibility, getVisibilitySnapshot, () => true)
 }
 
 /** `**text**` → bold, as in the agent's Markdown. */
@@ -126,7 +148,7 @@ function RailButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; 
 function AgentAvatar() {
   return (
     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-r0-primary" aria-hidden>
-      <img src="/brand/hoja.png" alt="" className="w-3.5 brightness-0 invert" />
+      <img src="/brand/hoja.webp" alt="" width={56} height={30} loading="lazy" decoding="async" className="w-3.5 brightness-0 invert" />
     </span>
   )
 }
@@ -603,9 +625,11 @@ export function AppMockup({ className, style }: { className?: string; style?: CS
   const [step, setStep] = useState(0)
   // 0 while playing; each manual pick raises it, which also restarts the wait before playing again.
   const [paused, setPaused] = useState(0)
-  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.3 })
-  const reducedMotion = prefersReducedMotion()
-  const moving = inView && !reducedMotion
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.3, once: false })
+  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const docVisible = useDocumentVisible()
+  const moving = inView && docVisible && !reducedMotion
 
   // The conversation always plays to its end, also after a manual pick.
   useEffect(() => {
@@ -647,34 +671,36 @@ export function AppMockup({ className, style }: { className?: string; style?: CS
     { view: 'dashboard', label: t.mockup.tabs.dashboard },
     { view: 'inbox', label: t.mockup.tabs.inbox },
   ]
-  const screen = (compact: boolean) =>
+  const activeScreen =
     view === 'chat' ? (
-      <ChatView step={shownStep} compact={compact} />
+      <ChatView step={shownStep} compact={!isDesktop} />
     ) : view === 'dashboard' ? (
-      <DashboardView compact={compact} />
+      <DashboardView compact={!isDesktop} />
     ) : (
-      <InboxView compact={compact} />
+      <InboxView compact={!isDesktop} />
     )
 
   return (
     <div ref={ref}>
       {/* A phone has no rail or sidebar to pick a screen from: these tabs do it. */}
-      <div className="mb-3 flex gap-2 md:hidden">
-        {tabs.map((tab) => (
-          <button
-            key={tab.view}
-            type="button"
-            onClick={() => pick(tab.view)}
-            aria-pressed={view === tab.view}
-            className={cn(
-              'inline-flex h-10 flex-1 items-center justify-center rounded-lg border px-2 text-[13px] font-medium transition-colors',
-              view === tab.view ? 'border-r0-primary bg-r0-primary text-white' : 'border-r0-border bg-white text-r0-text-secondary',
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {!isDesktop && (
+        <div className="mb-3 flex gap-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.view}
+              type="button"
+              onClick={() => pick(tab.view)}
+              aria-pressed={view === tab.view}
+              className={cn(
+                'inline-flex h-10 flex-1 items-center justify-center rounded-lg border px-2 text-[13px] font-medium transition-colors',
+                view === tab.view ? 'border-r0-primary bg-r0-primary text-white' : 'border-r0-border bg-white text-r0-text-secondary',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div
         className={cn(
@@ -686,31 +712,31 @@ export function AppMockup({ className, style }: { className?: string; style?: CS
         <WindowChrome url={t.mockup.url} />
 
         {/* The platform is set in Montserrat throughout. */}
-        <div className="hidden h-[500px] font-display md:flex lg:h-[540px]">
-          <nav className="flex w-14 shrink-0 flex-col items-center border-r border-r0-border bg-r0-surface" aria-label="RastroCero">
-            <div className="flex h-12 shrink-0 items-center justify-center">
-              <img src="/apple-touch-icon.png" alt="" className="size-8 rounded-lg" />
-            </div>
-            <div className="flex flex-1 flex-col items-center gap-1 pt-2">
-              <RailButton icon={House} label={t.mockup.rail.home} active={view === 'inbox'} onClick={() => pick('inbox')} />
-              <RailButton icon={BriefcaseBusiness} label={t.mockup.rail.financed} active={view !== 'inbox'} onClick={() => pick('chat')} />
-            </div>
-            <div className="flex shrink-0 justify-center py-3">
-              <span className="size-7 rounded-full bg-gradient-to-br from-r0-mint to-r0-accent ring-1 ring-r0-border" />
-            </div>
-          </nav>
+        {isDesktop ? (
+          <div className="flex h-[500px] font-display lg:h-[540px]">
+            <nav className="flex w-14 shrink-0 flex-col items-center border-r border-r0-border bg-r0-surface" aria-label="RastroCero">
+              <div className="flex h-12 shrink-0 items-center justify-center">
+                <img src="/apple-touch-icon.png" alt="" width={32} height={32} loading="lazy" decoding="async" className="size-8 rounded-lg" />
+              </div>
+              <div className="flex flex-1 flex-col items-center gap-1 pt-2">
+                <RailButton icon={House} label={t.mockup.rail.home} active={view === 'inbox'} onClick={() => pick('inbox')} />
+                <RailButton icon={BriefcaseBusiness} label={t.mockup.rail.financed} active={view !== 'inbox'} onClick={() => pick('chat')} />
+              </div>
+              <div className="flex shrink-0 justify-center py-3">
+                <span className="size-7 rounded-full bg-gradient-to-br from-r0-mint to-r0-accent ring-1 ring-r0-border" />
+              </div>
+            </nav>
 
-          {view === 'inbox' ? <HomeSidebar /> : <BankerSidebar view={view} onPick={pick} />}
+            {view === 'inbox' ? <HomeSidebar /> : <BankerSidebar view={view} onPick={pick} />}
 
-          <div className="flex min-w-0 flex-1 flex-col">
-            <TopBar bank={t.mockup.bank} />
-            <div className="relative min-h-0 flex-1">{screen(false)}</div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <TopBar bank={t.mockup.bank} />
+              <div className="relative min-h-0 flex-1">{activeScreen}</div>
+            </div>
           </div>
-        </div>
-
-        <div className="md:hidden">
-          <MobileShell title={view === 'inbox' ? t.mockup.rail.home : t.mockup.sidebar.agent}>{screen(true)}</MobileShell>
-        </div>
+        ) : (
+          <MobileShell title={view === 'inbox' ? t.mockup.rail.home : t.mockup.sidebar.agent}>{activeScreen}</MobileShell>
+        )}
       </div>
     </div>
   )
