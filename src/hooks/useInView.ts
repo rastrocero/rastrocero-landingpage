@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 interface UseInViewOptions {
   threshold?: number
   rootMargin?: string
-  /** `true` (default): stays on after the first time. `false`: follows the element in and out of view. */
+  /** `true` (default): stays on after the first time. `false`: turns off again once no part of the element is in view. */
   once?: boolean
 }
 
@@ -23,10 +23,11 @@ export function useInView<T extends Element>({ threshold = 0.15, rootMargin, onc
     if (!el || done || !('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver(
       (entries) => {
-        const { isIntersecting } = entries[entries.length - 1]
-        if (isIntersecting || !once) setInView(isIntersecting)
+        const { isIntersecting, intersectionRatio } = entries[entries.length - 1]
+        if (once ? isIntersecting : isIntersecting && intersectionRatio >= threshold) setInView(true)
+        else if (!once && !isIntersecting) setInView(false)
       },
-      { threshold, rootMargin },
+      { threshold: once ? threshold : [0, threshold], rootMargin },
     )
     observer.observe(el)
     return () => observer.disconnect()
