@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { AlertCircle, ArrowLeft, Check, CheckCircle2, Loader2, Mail, Send } from 'lucide-react'
 import { useLanguage } from '../i18n/LanguageContext'
 import { CONTACT_EMAIL } from '../i18n/translations'

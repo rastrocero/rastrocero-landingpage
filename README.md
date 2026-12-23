@@ -31,8 +31,8 @@ Contacto).
 
 ## Stack
 
-React 19 · TypeScript · Vite 7 · Tailwind CSS v4 · React Router 7 · lucide-react.
-Bilingüe (ES/EN) sin librerías de i18n.
+React 19 · TypeScript · Vite 7 · Tailwind CSS v4 · lucide-react.
+Bilingüe (ES/EN) sin librerías de i18n; las dos rutas las maneja `src/lib/router.tsx`.
 
 ## Scripts
 
@@ -59,6 +59,7 @@ src/
   components/    Navbar, Footer, AppMockup, FlowLines, Logo, Reveal, SectionHeading
   sections/      bloques de la home (Hero, Challenge, Platform, Vision [Vision, Bankers, BankersProcess], Security, CtaBand)
   pages/         Home y Contact
+  assets/fonts/  Inter y Montserrat (las mismas de Google Fonts, licencia OFL)
 public/brand/    logos recortados, paisaje de hojas (webp) y hoja; hero/ = arte del hero
 ```
 
@@ -74,7 +75,8 @@ Se suman tres colores corporativos: `r0-leaf` (hoja del logo), `r0-ink` (gris de
   todo blanco sobre el verde de marca (`components/Logo.tsx`).
 - El hero ocupa toda la pantalla (`min-h-svh`); su arte se mueve lento (deriva en dos ejes +
   corrientes SVG sobre las olas, bloque `Hero stream` en `index.css`) y se detiene con
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`. Primero se ve `hero-still-*.webp`, que es el cuadro inicial de la
+  animación: si cambian `plate`, `scene.json` o `cutout`, hay que volver a exportarlo.
 - `Platform` reúne todo lo de la plataforma: `AppMockup` (réplica del shell real: riel de íconos,
   barra lateral de Emissions Banker y tres pantallas que rotan solas: la conversación que lleva una
   planilla de la carga al resultado, el Dashboard de la cartera oficial y la Bandeja donde otra
@@ -114,4 +116,9 @@ El idioma se elige con el botón ES/EN, con `?lang=en` en la URL, y se recuerda 
 ## Deploy
 
 Build estático (`dist/`) en Cloudflare Pages: cada push a `main` publica en producción y cada rama
-genera un preview. `public/_redirects` hace el fallback SPA.
+genera un preview. `public/_redirects` lleva `/contact` a la aplicación (una ruta nueva se agrega ahí
+y en `App.tsx`) y el build copia `index.html` a `404.html` para el resto de las direcciones.
+
+`public/_headers`: los archivos con hash de `/assets` se guardan un año; los de `/brand` no llevan hash
+y se guardan un día, así que una imagen que cambia conviene publicarla con otro nombre. Los PNG de
+`public/` que el sitio ya no usa se quedan: pueden estar enlazados desde afuera.

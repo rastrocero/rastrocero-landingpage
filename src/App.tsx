@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { RouterProvider, useLocation, useNavigate } from './lib/router'
 import { LanguageProvider } from './i18n/LanguageContext'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
@@ -32,21 +32,32 @@ function ScrollManager() {
   return null
 }
 
+/** `/contact`, or the home page; any other address goes to `/`. */
+function Page() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const page = pathname.toLowerCase().replace(/\/+$/, '')
+  const known = page === '' || page === '/contact'
+
+  useEffect(() => {
+    if (!known) navigate('/', { replace: true })
+  }, [known, navigate])
+
+  if (!known) return null
+  return page === '/contact' ? <Contact /> : <Home />
+}
+
 export default function App() {
   return (
     <LanguageProvider>
-      <BrowserRouter>
+      <RouterProvider>
         <ScrollManager />
         <Navbar />
         <main>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Page />
         </main>
         <Footer />
-      </BrowserRouter>
+      </RouterProvider>
     </LanguageProvider>
   )
 }
